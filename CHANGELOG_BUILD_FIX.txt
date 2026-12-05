@@ -1,0 +1,19 @@
+Build-fix update
+================
+
+Fixed MSVC C2400 errors from the macro-expanded inline assembly at the end of
+src/d3d9_proxy.cpp by replacing the fragile naked-assembly forwarding macro
+with explicit WINAPI wrappers for the lesser-used D3D9 exports.
+
+Updated x86 stdcall .def aliases to match the actual wrapper argument sizes:
+  Direct3D9EnableMaximizedWindowedModeShim @4
+  PSGPError @12
+  PSGPSampleTexture @20
+  Direct3DCreate9On12 @12
+  Direct3DCreate9On12Ex @16
+
+Guarded WIN32_LEAN_AND_MEAN and NOMINMAX to avoid duplicate macro warnings.
+Updated GitHub Actions checkout@v7 and upload-artifact@v6 to use Node.js 24.
+
+The source has been statically reviewed for the reported diagnostics, but has
+not been compiled or run with MSVC/Direct3D on Windows in this environment.

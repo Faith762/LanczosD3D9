@@ -1,5 +1,9 @@
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #include <d3d9.h>
 #include <d3dcompiler.h>
@@ -984,40 +988,83 @@ extern "C" DWORD WINAPI D3DPERF_GetStatus()
     return fn ? fn() : 0;
 }
 
-// Tail-jump forwarding stubs for less common exports. The naked x86 stub
-// preserves the caller's original argument stack and jumps directly into the
-// real system DLL, so it does not need to guess each private helper's prototype.
-extern "C" FARPROC __cdecl GS_ResolveNamedExport(const char* name)
+// -----------------------------------------------------------------------------
+// Less-common D3D9 exports.
+//
+// Use explicit WINAPI wrappers instead of macro-generated inline-assembly
+// forwarding stubs. MSVC treats a macro-expanded __asm block as one logical
+// line; every instruction would need its own __asm statement. These wrappers
+// are simpler, preserve the actual x86 stdcall stack sizes, and are easier to
+// debug. The signatures below match the public/runtime ABI used by D3D9.
+// -----------------------------------------------------------------------------
+struct D3DFE_PROCESSVERTICES;
+
+extern "C" int WINAPI DebugSetLevel(void)
 {
-    return RealProc(name);
+    using Fn = int (WINAPI*)(void);
+    Fn fn = reinterpret_cast<Fn>(RealProc("DebugSetLevel"));
+    return fn ? fn() : 0;
 }
 
-#define GS_FORWARD_STUB(exportName, fallbackStackBytes) \
-    static const char gs_procname_##exportName[] = #exportName; \
-    extern "C" __declspec(naked) void WINAPI exportName() { \
-        __asm { \
-            push offset gs_procname_##exportName \
-            call GS_ResolveNamedExport \
-            add esp, 4 \
-            test eax, eax \
-            jnz gs_forward_found \
-            xor eax, eax \
-            ret fallbackStackBytes \
-        gs_forward_found: \
-            jmp eax \
-        } \
+extern "C" void WINAPI DebugSetMute(void)
+{
+    using Fn = void (WINAPI*)(void);
+    Fn fn = reinterpret_cast<Fn>(RealProc("DebugSetMute"));
+    if (fn) fn();
+}
+
+extern "C" int WINAPI Direct3D9EnableMaximizedWindowedModeShim(UINT enable)
+{
+    using Fn = int (WINAPI*)(UINT);
+    Fn fn = reinterpret_cast<Fn>(RealProc("Direct3D9EnableMaximizedWindowedModeShim"));
+    return fn ? fn(enable) : 0;
+}
+
+extern "C" void* WINAPI Direct3DShaderValidatorCreate9(void)
+{
+    using Fn = void* (WINAPI*)(void);
+    Fn fn = reinterpret_cast<Fn>(RealProc("Direct3DShaderValidatorCreate9"));
+    return fn ? fn() : nullptr;
+}
+
+extern "C" void WINAPI PSGPError(D3DFE_PROCESSVERTICES* vertices, UINT errorId, UINT flags)
+{
+    using Fn = void (WINAPI*)(D3DFE_PROCESSVERTICES*, UINT, UINT);
+    Fn fn = reinterpret_cast<Fn>(RealProc("PSGPError"));
+    if (fn) fn(vertices, errorId, flags);
+}
+
+extern "C" void WINAPI PSGPSampleTexture(
+    D3DFE_PROCESSVERTICES* vertices,
+    UINT sampler,
+    float (*texcoords)[4],
+    UINT flags,
+    float (*sampled)[4])
+{
+    using Fn = void (WINAPI*)(D3DFE_PROCESSVERTICES*, UINT, float (*)[4], UINT, float (*)[4]);
+    Fn fn = reinterpret_cast<Fn>(RealProc("PSGPSampleTexture"));
+    if (fn) fn(vertices, sampler, texcoords, flags, sampled);
+}
+
+extern "C" IDirect3D9* WINAPI Direct3DCreate9On12(
+    UINT sdkVersion, void* overrideList, UINT overrideCount)
+{
+    using Fn = IDirect3D9* (WINAPI*)(UINT, void*, UINT);
+    Fn fn = reinterpret_cast<Fn>(RealProc("Direct3DCreate9On12"));
+    return fn ? fn(sdkVersion, overrideList, overrideCount) : nullptr;
+}
+
+extern "C" HRESULT WINAPI Direct3DCreate9On12Ex(
+    UINT sdkVersion, void* overrideList, UINT overrideCount, IDirect3D9Ex** outD3D)
+{
+    using Fn = HRESULT (WINAPI*)(UINT, void*, UINT, IDirect3D9Ex**);
+    Fn fn = reinterpret_cast<Fn>(RealProc("Direct3DCreate9On12Ex"));
+    if (!fn) {
+        if (outD3D) *outD3D = nullptr;
+        return D3DERR_NOTAVAILABLE;
     }
-
-GS_FORWARD_STUB(DebugSetLevel, 0)
-GS_FORWARD_STUB(DebugSetMute, 0)
-GS_FORWARD_STUB(Direct3D9EnableMaximizedWindowedModeShim, 0)
-GS_FORWARD_STUB(Direct3DShaderValidatorCreate9, 0)
-GS_FORWARD_STUB(PSGPError, 0)
-GS_FORWARD_STUB(PSGPSampleTexture, 0)
-GS_FORWARD_STUB(Direct3DCreate9On12, 0)
-GS_FORWARD_STUB(Direct3DCreate9On12Ex, 0)
-
-#undef GS_FORWARD_STUB
+    return fn(sdkVersion, overrideList, overrideCount, outD3D);
+}
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
 {
