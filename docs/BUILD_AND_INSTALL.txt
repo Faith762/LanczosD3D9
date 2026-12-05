@@ -1,0 +1,29 @@
+QUICK STEPS — GameScaler DX9 x86
+
+1. Install Visual Studio 2022, workload: Desktop development with C++, and a Windows 10/11 SDK.
+2. Open Developer PowerShell for VS 2022.
+3. cd to the GameScaler_DX9_x86 project folder.
+4. Run:
+       cmake -S . -B build -A Win32
+       cmake --build build --config Release
+5. Copy build\Release\d3d9.dll to:
+       E:\Other Stuff\AutoHotKey\d3d9_x86.dll
+6. Copy ahk\GameScaler_AHK_Library.ahk beside Av1.ahk.
+7. Add to Av1.ahk:
+       #Include "E:\Other Stuff\AutoHotKey\GameScaler_AHK_Library.ahk"
+   Replace:
+       Insert::ToggleBorderless()
+   with:
+       Insert::ToggleBorderlessAndScaler()
+   Add:
+       ^!F8::GS_InstallForActiveGame()
+       ^!F9::GS_UninstallForActiveGame()
+8. For a 32-bit native-D3D9 offline game, focus its window and press Ctrl+Alt+F8.
+9. Close/relaunch the game. Set the game to windowed mode at a lower resolution.
+10. Press Insert to toggle borderless + request Lanczos3; press Insert again to disable.
+11. Check gamescaler_dx9.log beside the game's EXE.
+12. Close the game before pressing Ctrl+Alt+F9 to uninstall.
+
+Do not use this first x86 build with DXVK, Vulkan, D3D10/11/12, or 64-bit games.
+Do not overwrite a pre-existing game-folder d3d9.dll; the AHK installer refuses to do so.
+The project source has not yet been compiled/tested on Windows in this environment.

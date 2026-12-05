@@ -1,0 +1,32 @@
+AV1.ahk integration (AutoHotkey v2)
+==================================
+
+1. Put GameScaler_AHK_Library.ahk in the same folder as Av1.ahk.
+2. Put the compiled x86 proxy beside Av1.ahk, named d3d9_x86.dll.
+3. Add this include near the top of Av1.ahk, after your existing globals/settings:
+
+   #Include "E:\Other Stuff\AutoHotKey\GameScaler_AHK_Library.ahk"
+
+4. Replace this existing hotkey:
+
+   Insert::ToggleBorderless()
+
+   with:
+
+   Insert::ToggleBorderlessAndScaler()
+
+5. Add these hotkeys alongside your other hotkeys:
+
+   ^!F8::GS_InstallForActiveGame()
+   ^!F9::GS_UninstallForActiveGame()
+
+Usage:
+- Focus a 32-bit native-D3D9 game and press Ctrl+Alt+F8 to install the proxy.
+- Close and relaunch that game. The proxy must be present before process startup.
+- Press Insert to toggle your existing borderless function and request/disable Lanczos3.
+- Press Ctrl+Alt+F9 to uninstall the proxy after closing the game.
+
+Important:
+- Do not install over a pre-existing game-folder d3d9.dll. It may be DXVK or another wrapper.
+- The current DLL supports native D3D9 only, 32-bit only.
+- It does not support DXVK/Vulkan, D3D10/11/12, or 64-bit games.
