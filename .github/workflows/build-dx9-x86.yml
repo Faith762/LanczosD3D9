@@ -1,0 +1,52 @@
+name: Build GameScaler DX9 x86
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'CMakeLists.txt'
+      - 'src/**'
+      - '.github/workflows/build-dx9-x86.yml'
+  pull_request:
+    paths:
+      - 'CMakeLists.txt'
+      - 'src/**'
+      - '.github/workflows/build-dx9-x86.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-x86:
+    name: Build 32-bit Direct3D 9 proxy
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure Win32 build
+        run: cmake -S . -B build -A Win32
+
+      - name: Compile Release DLL
+        run: cmake --build build --config Release --parallel
+
+      - name: Verify output exists and is non-empty
+        shell: pwsh
+        run: |
+          $dll = 'build/Release/d3d9.dll'
+          if (!(Test-Path $dll)) {
+            throw "Expected DLL was not produced: $dll"
+          }
+          $item = Get-Item $dll
+          if ($item.Length -le 0) {
+            throw "The DLL exists but is empty: $dll"
+          }
+          Write-Host "Built $($item.FullName) ($($item.Length) bytes)"
+
+      - name: Upload compiled x86 DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameScaler-DX9-x86-d3d9
+          path: build/Release/d3d9.dll
+          if-no-files-found: error
+          retention-days: 30
